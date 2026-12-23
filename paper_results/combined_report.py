@@ -1,21 +1,25 @@
-"""Build one results PDF using the same Pandoc style as the repository guides.
+"""Build one results PDF laid out like the repository guides.
 
 Run on the host after a reproduction level has written results/paper_results/::
 
     python3 -m paper_results.combined_report
 
-Pandoc and XeLaTeX are required, as for rebuilding the guides.
+The PDF and its Markdown source go to results/. Pandoc and XeLaTeX are
+required, as for rebuilding the guides.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 from paper_results.common import DATASET_LABELS, DEFAULT_OUT, REPO
+
+TOOLS_HINT = "On Debian or Ubuntu: sudo apt install pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern"
 
 
 def rows(path: Path) -> list[dict[str, str]]:
@@ -46,7 +50,7 @@ def table(headers: list[str], body: list[list[str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def report_text(out: Path) -> str:
+def report_text(out: Path, images: str) -> str:
     required = [
         "table7_bi_suite.csv", "table8_key_recovery.csv", "table9_biloc_full_suite.csv",
         "fullversion_four_byte.csv", "fullversion_epi_temperature.csv",
@@ -134,33 +138,51 @@ def report_text(out: Path) -> str:
                   "The masked row's success gap compares the two success columns; the BI value is in bits. See `docs/TABLE11.md` for the settings.\n"]
 
     parts += ["\\newpage\n", "# Figure 1: dimension sweep\n",
-              "![Dimension sweep](figure1_dimension_sweep.png){width=65%}\n",
+              f"![Dimension sweep]({images}/figure1_dimension_sweep.png){{width=65%}}\n",
               "# Figure 2: local family curves\n",
-              "![Local family curves](figure2_biloc_selected_centers.png){width=95%}\n"]
+              f"![Local family curves]({images}/figure2_biloc_selected_centers.png){{width=95%}}\n"]
     return "\n".join(parts)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    parser.add_argument(
+        "--out-dir", type=Path, default=DEFAULT_OUT, help="Folder with the generated tables and figures."
+    )
+    parser.add_argument(
+        "--pdf",
+        type=Path,
+        default=DEFAULT_OUT.parent / "combined_results.pdf",
+        help="PDF to write; its Markdown source is saved next to it.",
+    )
     args = parser.parse_args()
     out = args.out_dir.resolve()
+    target = args.pdf.resolve()
+    if target.suffix.lower() != ".pdf":
+        parser.error("--pdf needs a file name that ends in .pdf")
+    markdown = target.with_suffix(".md")
     try:
-        source = report_text(out)
+        source = report_text(out, os.path.relpath(out, target.parent))
     except ValueError as error:
         parser.error(str(error))
-    markdown = out / "combined_results.md"
-    markdown.write_text(source)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        markdown.write_text(source, encoding="utf-8")
+    except OSError as error:
+        parser.error(f"Cannot write {markdown} ({error.strerror}); choose another location with --pdf")
     missing = [name for name in ("pandoc", "xelatex") if shutil.which(name) is None]
     if missing:
-        parser.error("PDF build requires " + " and ".join(missing) + "; the Markdown report is at " + str(markdown))
+        parser.error(
+            f"PDF build requires {' and '.join(missing)}; the Markdown report is at {markdown}. {TOOLS_HINT}"
+        )
     build = REPO / "docs/guides/build"
-    target = out / "combined_results.pdf"
-    subprocess.run(
+    result = subprocess.run(
         ["bash", str(build / "tools/render_pdf.sh"), str(target),
          str(build / "metadata.yaml"), str(markdown)],
-        cwd=out, check=True,
+        cwd=target.parent,
     )
+    if result.returncode:
+        raise SystemExit(f"PDF build stopped (see the message above); the Markdown report is at {markdown}. {TOOLS_HINT}")
     print(f"Wrote {target}")
 
 

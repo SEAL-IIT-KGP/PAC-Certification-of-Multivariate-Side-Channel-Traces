@@ -23,7 +23,8 @@ function CodeBlock(cb)
 end
 -- Images whose file is missing become a placeholder.
 function Image(im)
-  local f = io.open(im.src, "r")
+  local path = im.src:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+  local f = io.open(path, "r")
   if f then f:close() return im end
   return pandoc.Strong(pandoc.Str("[figure not produced yet: " .. im.src .. "]"))
 end
