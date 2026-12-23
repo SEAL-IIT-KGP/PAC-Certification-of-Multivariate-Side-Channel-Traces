@@ -4,7 +4,7 @@ Each numerical table and figure of the paper, the code that reproduces it, and t
 
 ## Overview
 
-Level A (`reproduce archived`, no download) rebuilds and checks every result below. The last column says which level recomputes it from the traces and models.
+Level A (`reproduce archived`, no download) recalculates the displayed results from archived model outputs and runs the builders below. It also runs both synthetic Table 11 oracles. It does not rerun model inference on the real trace sets. The last column says which level recomputes inputs from traces and models. Each `[PASS]` covers the named result only: the count is the number of field or condition checks, and `[DIFF]` lists failures. Numeric comparisons generally use the paper's printed precision; some builders also check exact labels, inequalities, or stated tolerances.
 
 | Paper result | What it shows | Values checked | Recomputed from traces by |
 |---|---|---|---|
@@ -16,6 +16,7 @@ Level A (`reproduce archived`, no download) rebuilds and checks every result bel
 | [Four-byte key recovery](#four-byte-key-recovery-section-53-full-version) (Section 5.3) | Recovering four key bytes together from raw ASCAD traces | 6 (1 in Level A) | Level D (`reproduce fullversion`) |
 | [Temperature sweep](#pi-and-epi-under-temperature-rescaling-section-54-full-version) (Section 5.4) | Rescaling a model's confidence changes PI a lot but leaves EPI and BI unchanged | 18 | Level D (`reproduce fullversion`) |
 | [Gaussian oracle](#gaussian-oracle-section-51-full-version) (Section 5.1) | Synthetic test where the best possible attacker is known; the trained models nearly match it | 2 | Level A (`reproduce archived`): runs in full, no download |
+| [Masked oracle](TABLE11.md) (Table 11, full version) | Known-posterior reference, a span-65 predictor, and an oracle bound | 4 | Level A (`reproduce archived`): CPU run, no download |
 
 ## Before you start
 
@@ -27,7 +28,7 @@ Build the image and define the `artifact` function as in the [Quick start](../RE
 | EstraNet sources | `artifact paper_results/fetch_estranet.sh` | Tables 7–8, Figures 1–2 |
 | EstraNet and Keras checkpoints (0.3 GB) | `artifact python -m paper_results.fetch_checkpoints` | Tables 7–8, Figures 1–2 |
 | ASCAD random key (0.4 GB) | `artifact python -m paper_results.fetch_ascad_random_key` | Tables 7–8, Figure 2 |
-| CHES-CTF-2025 (4 GB) | save `CHES_Challenge.h5` from https://pace-tl.gitbook.io/ches-challenge-2025 in `datasets/raw/ches_ctf_2025/` | Table 7, Figure 1 |
+| CHES-CTF-2025 (4 GB) | run `bash paper_results/prepare_ches_ctf_2025.sh`, then save `CHES_Challenge.h5` from https://pace-tl.gitbook.io/ches-challenge-2025 at the printed path | Table 7, Figure 1 |
 | Raw ASCAD traces (4.4 GB download) | `artifact python -m multibyte_composition.fetch_raw_ascad` | four-byte recovery |
 
 The last step of every result is its builder. It reads what was recomputed in `results/paper_results/recomputed/` and the archived counts for the rest, so any subset of steps can be run.
@@ -225,3 +226,5 @@ Checks the success rate of the Bayes rule and of the learned Gaussian template o
    ```
 
 Expected: `[PASS] Synthetic Gaussian oracle (full version, Bayes-reference table): 2 values match the paper, 0 differ`
+
+This checks the Gaussian row of Table 11. Level A also runs `paper_results.table11_masked_oracle` and prints `[PASS] Table 11 masked synthetic oracle: 4 values match the paper, 0 differ`. See [Table 11 conditions](TABLE11.md) for its exact settings and the distinct units of the reported values. To collect the generated tables and figures in one PDF, run `python3 -m paper_results.combined_report` on the host after the desired reproduction level; it uses the same Pandoc and XeLaTeX setup as the guides.

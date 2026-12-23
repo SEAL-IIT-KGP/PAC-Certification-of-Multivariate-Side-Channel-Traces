@@ -287,6 +287,13 @@ def main() -> None:
     parser.add_argument("--save-predictions", action="store_true")
     parser.add_argument("--force", action="store_true", help="Recompute results that already exist.")
     args = parser.parse_args()
+    if {"ches_ctf_2025", "ches_windows"}.intersection(args.suites):
+        if not args.ches_h5.is_file() or args.ches_h5.stat().st_size == 0:
+            parser.error(
+                f"CHES Challenge trace file is missing or empty: {args.ches_h5}. "
+                "Run `bash paper_results/prepare_ches_ctf_2025.sh`, then place "
+                "CHES_Challenge.h5 at that path (or pass --ches-h5)."
+            )
     counts_dir = args.out_dir / "estranet"
     counts_dir.mkdir(parents=True, exist_ok=True)
 
