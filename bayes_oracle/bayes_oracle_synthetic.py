@@ -64,7 +64,7 @@ class DataSplit:
     starts: tuple[int, ...]
 
 
-class RawPatchMLP(nn.Module):
+class RawPatchMLP(nn.Module if nn is not None else object):
     def __init__(self, input_dim: int, width: int):
         super().__init__()
         self.net = nn.Sequential(

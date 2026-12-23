@@ -1,0 +1,4 @@
+$ python -m paper_results.table11_masked_oracle
+[... five generated seeds and span-65 evaluations omitted ...]
+[PASS] Table 11 masked synthetic oracle: 4 values match the paper, 0 differ
+[exit code 0]

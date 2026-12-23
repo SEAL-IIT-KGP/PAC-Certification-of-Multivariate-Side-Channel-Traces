@@ -1,6 +1,6 @@
 # paper_results
 
-Rebuilds every experimental table and figure of the paper (Tables 7–9, Figures 1–2, and two tables quoted from the full version) and checks each value against the printed one. [Guide 01](../docs/guides/pdf/01_paper_results.pdf) walks through the same steps with recorded terminal output, and the [reproduction checklist](../docs/REPRODUCTION_CHECKLIST.md) maps each table and figure to its experiment.
+Rebuilds Tables 7–9, Figures 1–2, the two full-version result tables, and both synthetic rows of Table 11. [Guide 01](../docs/guides/01_paper_results.pdf) walks through the main results with recorded terminal output, and the [reproduction checklist](../docs/REPRODUCTION_CHECKLIST.md) maps each result to its experiment.
 
 ## Levels
 
@@ -8,7 +8,7 @@ Each level recomputes more of the inputs from public data. All levels run on CPU
 
 | Level | Command | Recomputes | Needs | Time |
 |---|---|---|---|---|
-| A | `python -m paper_results.reproduce archived` | nothing; checks the archived counts | nothing | 1 min |
+| A | `python -m paper_results.reproduce archived` | certificate values, tables, and figures from archived model outputs; no trace processing or model inference | nothing | 1 min |
 | B | `python -m paper_results.reproduce tches20` | Tables 7–9 and Figure 2 (TCHES20 rows and models) | 0.5 GB download, 8 GB RAM | 8–15 min |
 | C | `python -m paper_results.reproduce estranet` | Transformer rows of Tables 7–8, BI line of Figure 1 | 0.3 GB checkpoints + 4.4 GB traces, 8 GB RAM | 20–70 min |
 | D | `python -m paper_results.reproduce fullversion` | the two full-version tables | 4.4 GB download, 11 GB free disk | 20 min + download |
@@ -32,7 +32,7 @@ Each result ends with one line:
 [PASS] Table 7 (finite-suite certificates): 80 values match the paper, 0 differ
 ```
 
-A value matches when it rounds to the printed number; a `[DIFF]` line lists any value that does not. Levels B and C also report how many recomputed counts equal the archived ones. Tables (`.csv`, `.md`) and figures (`.pdf`, `.png`) are written to `results/paper_results/`.
+`[PASS]` means every comparison for that named result succeeded. The count is the number of individual numerical or exact checks, not the number of rows. Numeric comparisons normally use the printed precision; a few checks use stated tolerance or inequality conditions. `[DIFF]` lists the failing fields. The [reproduction checklist](../docs/REPRODUCTION_CHECKLIST.md) identifies the values checked for each result. Levels B and C also report how many newly computed counts equal the archived ones. Tables (`.csv`, `.md`) and figures (`.pdf`, `.png`) are written to `results/paper_results/`.
 
 ## Level A: archived counts
 
@@ -40,7 +40,7 @@ A value matches when it rounds to the printed number; a `[DIFF]` line lists any 
 python -m paper_results.reproduce archived
 ```
 
-Runs the Gaussian oracle of `bayes_oracle/`, then every builder on the archived counts. This exercises the full certificate arithmetic: KL-binomial endpoints, union bounds, margin ratio, radius calibration and conversion to bits.
+Runs both synthetic Table 11 cases, then every builder on archived model outputs. This exercises the certificate arithmetic: KL-binomial endpoints, union bounds, margin ratio, radius calibration and conversion to bits. It does not evaluate models on raw traces. [The Table 11 note](../docs/TABLE11.md) gives the settings for the two synthetic runs.
 
 ## Level B: TCHES20 traces and models
 
@@ -93,17 +93,22 @@ python -m paper_results.reproduce fullversion
 
 | Machine | Level A | Level B | Level C (both suites) | Level D |
 |---|---|---|---|---|
-| Linux workstation, Docker, 24 cores | 21 s | 8 min | 20 min | 12 min |
+| Linux workstation, Docker, 24 cores | about 1 min (estimated with both synthetic runs) | 8 min | 20 min | 12 min |
 | Cluster node, Python venv, 16 cores | | 14 min | 69 min | |
-| Mac (Apple M3 Pro), Docker | 20 s | 11–14 min | 57 min | 26 min |
+| Mac (Apple M3 Pro; Docker for B–D) | about 1 min (local CPU run) | 11–14 min | 57 min | 26 min |
 
 On the workstation, the Figure 1 window suites take 34 min and the twelve Figure 2 models 18 min. Every run passes all checks.
+
+## One PDF of generated results
+
+After any reproduction level, run `python3 -m paper_results.combined_report` on the host. It uses Pandoc and XeLaTeX, as the guide build does, to create `results/paper_results/combined_results.pdf` from existing tables and figures. It also writes `combined_results.md` for inspection. This step does not rerun the numerical checks.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `reproduce.py` | driver for the levels and `report` |
+| `table11_masked_oracle.py`, `combined_report.py` | CPU Table 11 check and one PDF of generated results |
 | `table7_bi_suite.py`, `table8_key_recovery.py`, `table9_biloc_full_suite.py` | Tables 7, 8 and 9 |
 | `figure1_dimension_sweep.py`, `figure2_biloc_selected_centers.py` | Figures 1 and 2 |
 | `fullversion_tables.py` | the two full-version tables |

@@ -103,6 +103,7 @@ Tables 1-6 and the pipeline illustration are descriptive and have no producing s
 - `bayes_oracle/gaussian_oracle_suite.py` (byte-scale Gaussian oracle row;
   run and checked by `paper_results/reproduce.py archived`).
 - `bayes_oracle/bayes_oracle_synthetic.py` (masked locality oracle row).
+- `paper_results/table11_masked_oracle.py` sets the masked row's signal level and checks its four reported quantities on CPU; Level A runs this command.
 
 ### Radius calibration counts (`tab:radius-calibration`)
 

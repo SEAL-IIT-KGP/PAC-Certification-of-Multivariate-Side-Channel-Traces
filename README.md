@@ -8,7 +8,7 @@ This repository holds the certificate code, the evaluators for the paper's eight
 
 ## Reproducibility
 
-Every experimental result of the paper is reproducible from this repository: Tables 7, 8 and 9, Figures 1 and 2, and three results of the full version (four-byte key recovery, the PI/EPI temperature sweep and the Gaussian oracle). Each run compares the recomputed values with the printed ones and ends with one `[PASS]` line per result. Step-by-step instructions are in [`docs/REPRODUCTION_CHECKLIST.md`](docs/REPRODUCTION_CHECKLIST.md). If you run into any difficulty, please contact Kuheli Pratihar at its.kuheli96@gmail.com.
+The reproduction driver rebuilds Tables 7, 8 and 9, Figures 1 and 2, the four-byte key-recovery and PI/EPI temperature results, and both synthetic rows of Table 11 in the full version. A `[PASS]` line means the builder's stated comparisons with the printed values succeeded; it does not mean that trace processing was rerun. The level determines which inputs were recomputed. See the [reproduction checklist](docs/REPRODUCTION_CHECKLIST.md) for the check behind each line and the [Table 11 note](docs/TABLE11.md) for the synthetic settings. If you run into any difficulty, please contact Kuheli Pratihar at its.kuheli96@gmail.com.
 
 ## Quick start
 
@@ -21,7 +21,7 @@ docker build -t bi-certification .
 mkdir -p results datasets/raw checkpoints external
 ```
 
-Level A rebuilds all tables and figures from the archived counts (no download, about a minute):
+Level A uses archived model outputs to recalculate the certificate values, tables, and figures (no trace download or model inference, about a minute):
 
 ```bash
 docker run --rm -v "$PWD/results:/artifact/results" bi-certification
@@ -46,7 +46,8 @@ artifact python -m paper_results.reproduce tches20
 artifact python -m paper_results.fetch_checkpoints
 artifact paper_results/fetch_estranet.sh
 artifact python -m paper_results.fetch_ascad_random_key
-# place CHES_Challenge.h5 (https://pace-tl.gitbook.io/ches-challenge-2025) in datasets/raw/ches_ctf_2025/
+bash paper_results/prepare_ches_ctf_2025.sh
+# place CHES_Challenge.h5 (https://pace-tl.gitbook.io/ches-challenge-2025) at the path printed above
 artifact python -m paper_results.reproduce estranet
 
 # Level C, optional: the BI line of Figure 1 and the Transformer models of Figure 2
@@ -61,13 +62,13 @@ artifact bash -c 'python -m bi_scope_certificates.prepare_aesrd_estranet_h5 &&
 artifact python -m paper_results.reproduce fullversion
 ```
 
-Each run ends with one `[PASS]` line per table or figure and writes its outputs to `results/paper_results/`. Every run fits in 8 GB of memory, except the 7,000-sample window suite of Figure 1 (12 GB; raise the Docker Desktop limit first).
+Each run checks its generated numerical values and writes outputs to `results/paper_results/`. To put the tables and figures in one PDF with the same style as the guides, run `python3 -m paper_results.combined_report` on the host after the Docker run. This step uses Pandoc and XeLaTeX and writes `results/paper_results/combined_results.pdf`. Every reproduction run fits in 8 GB of memory, except the 7,000-sample window suite of Figure 1 (12 GB; raise the Docker Desktop limit first).
 
 ## Levels
 
 | Level | Recomputes | Download | Time |
 |---|---|---|---|
-| A | nothing; checks the archived counts | none | 1 min |
+| A | certificate values, tables, and figures from archived model outputs; no trace processing or model inference | none | 1 min |
 | B | Tables 7–9 and Figure 2 from the TCHES20 traces and models | 0.5 GB | 8–15 min |
 | C | Transformer rows of Tables 7–8 and the BI line of Figure 1 | 4.7 GB | 20–70 min |
 | D | the two full-version tables | 4.4 GB | about 20 min |
@@ -76,13 +77,13 @@ All levels run on CPU. More detail:
 
 - [`docs/REPRODUCTION_CHECKLIST.md`](docs/REPRODUCTION_CHECKLIST.md): each table and figure, the code files that reproduce it step by step, and the `[PASS]` line to expect.
 - [`paper_results/README.md`](paper_results/README.md): each level, its output, and how to read the tables.
-- [`docs/guides/`](docs/guides/README.md): one short PDF per directory with recorded terminal output; start with [`00_start_here.pdf`](docs/guides/pdf/00_start_here.pdf).
+- [`docs/guides/`](docs/guides/README.md): one short PDF per directory with recorded terminal output; start with [`00_start_here.pdf`](docs/guides/00_start_here.pdf).
 - [`docs/EXPERIMENT_MAP.md`](docs/EXPERIMENT_MAP.md): the script behind each table and figure.
 
 ## Hardware
 
 - **Reproduction:** CPU only. The reference runs used a 24-core Linux workstation, a 16-core cluster node and a Mac (Apple M3 Pro).
-- **Retraining (optional):** the Transformer checkpoints were trained on one CUDA GPU, several hours per folder. `docker build --build-arg TF=gpu -t bi-certification-gpu .` builds a GPU image that retrains them. No model download is needed: training starts from random weights and needs only the trace files of the folders you train. [`bi_suite_8datasets/estranet_support/`](bi_suite_8datasets/estranet_support/README.md) has the commands and settings, and [guide 12](docs/guides/pdf/12_gpu_docker.pdf) the recorded steps and the time of each. `bi_scope_certificates/train_keras_ascad_random_key.py` retrains the two Keras models in the same archive.
+- **Retraining (optional):** the Transformer checkpoints were trained on one CUDA GPU, several hours per folder. `docker build --build-arg TF=gpu -t bi-certification-gpu .` builds a GPU image that retrains them. No model download is needed: training starts from random weights and needs only the trace files of the folders you train. [`bi_suite_8datasets/estranet_support/`](bi_suite_8datasets/estranet_support/README.md) has the commands and settings, and [guide 12](docs/guides/12_gpu_docker.pdf) the recorded steps and the time of each. `bi_scope_certificates/train_keras_ascad_random_key.py` retrains the two Keras models in the same archive.
 - The TCHES20 models are downloaded pretrained.
 
 ## Repository layout

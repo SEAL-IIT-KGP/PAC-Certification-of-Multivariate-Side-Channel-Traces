@@ -37,5 +37,5 @@ external/
 *.png
 
 # The guides under docs/guides keep their PDFs and images
-!docs/guides/pdf/*.pdf
-!docs/guides/images/*.png
+!docs/guides/*.pdf
+!docs/guides/build/images/*.png

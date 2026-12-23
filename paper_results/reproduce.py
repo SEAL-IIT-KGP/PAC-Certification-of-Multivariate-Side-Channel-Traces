@@ -3,7 +3,8 @@
 
     python -m paper_results.reproduce archived
         Rebuild Tables 7-9 and Figures 1-2 from the archived per-model counts
-        (no downloads, about one minute) and compare every value with the paper.
+        (no downloads, about one minute), run both synthetic Table 11 cases,
+        and compare their displayed values with the paper.
 
     python -m paper_results.reproduce tches20 [--quick]
         Recompute, from the public TCHES20 traces and pretrained models, the
@@ -83,7 +84,8 @@ def gaussian_oracle(out_dir: Path) -> None:
     check = PaperCheck("Synthetic Gaussian oracle (full version, Bayes-reference table)")
     check.number("Bayes success", float(rows["bayes_oracle_known_means"]["p_suite_mean"]), "0.989577")
     check.number("suite success", float(rows["learned_gaussian_template"]["p_suite_mean"]), "0.989503")
-    check.report()
+    if not check.report():
+        raise SystemExit(1)
 
 
 def tches20(args: argparse.Namespace) -> None:
@@ -220,13 +222,14 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true", help="`tches20`: evaluate only the six selected models.")
     parser.add_argument("--force", action="store_true", help="Recompute counts that already exist.")
     parser.add_argument(
-        "--skip-oracle", action="store_true", help="`archived`: skip the synthetic Gaussian oracle run."
+        "--skip-oracle", action="store_true", help="`archived`: skip both synthetic oracle runs."
     )
     args, extra = parser.parse_known_args()
 
     if args.level == "archived":
         if not args.skip_oracle:
             gaussian_oracle(args.out_dir)
+            run("paper_results.table11_masked_oracle", "--out-dir", args.out_dir / "masked_oracle")
         # The archived level ignores recomputed counts.
         status = []
         for name, module in BUILDERS:
