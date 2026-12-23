@@ -101,7 +101,7 @@ On the workstation, the Figure 1 window suites take 34 min and the twelve Figure
 
 ## One PDF of generated results
 
-After any reproduction level, run `python3 -m paper_results.combined_report` on the host. It uses Pandoc and XeLaTeX, as the guide build does, to create `results/paper_results/combined_results.pdf` from existing tables and figures. It also writes `combined_results.md` for inspection. This step does not rerun the numerical checks.
+After any reproduction level, run `python3 -m paper_results.combined_report` on the host. It uses Pandoc and XeLaTeX, as the guide build does, to create `results/combined_results.pdf` from existing tables and figures, with its source `combined_results.md` next to it; `--pdf PATH` chooses another location. On Debian or Ubuntu, `sudo apt install pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern` installs what it needs. This step does not rerun the numerical checks.
 
 ## Files
 

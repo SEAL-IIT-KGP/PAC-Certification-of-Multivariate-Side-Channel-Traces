@@ -62,7 +62,7 @@ artifact bash -c 'python -m bi_scope_certificates.prepare_aesrd_estranet_h5 &&
 artifact python -m paper_results.reproduce fullversion
 ```
 
-Each run checks its generated numerical values and writes outputs to `results/paper_results/`. To put the tables and figures in one PDF with the same style as the guides, run `python3 -m paper_results.combined_report` on the host after the Docker run. This step uses Pandoc and XeLaTeX and writes `results/paper_results/combined_results.pdf`. Every reproduction run fits in 8 GB of memory, except the 7,000-sample window suite of Figure 1 (12 GB; raise the Docker Desktop limit first).
+Each run checks its generated numerical values and writes outputs to `results/paper_results/`. To put the tables and figures in one PDF laid out like the guides, run `python3 -m paper_results.combined_report` on the host after the Docker run. This step uses Pandoc and XeLaTeX (on Debian or Ubuntu: `sudo apt install pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern`) and writes `results/combined_results.pdf`. Every reproduction run fits in 8 GB of memory, except the 7,000-sample window suite of Figure 1 (12 GB; raise the Docker Desktop limit first).
 
 ## Levels
 

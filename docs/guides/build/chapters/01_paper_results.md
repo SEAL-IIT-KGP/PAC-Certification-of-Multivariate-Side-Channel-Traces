@@ -70,7 +70,7 @@ The two Figure 1 files differ only in `delta`, the chance that the guaranteed li
 
 **What to look for.** The abbreviated command above skips the two synthetic oracle runs and prints eight `[PASS]` lines. The full Level A command adds two oracle checks. A pass refers to the listed comparisons with printed values, not to processing the real traces again. In the Table 7 file, `p_obs` is the success rate of the best model in the suite, `p_plus` is the guaranteed upper limit on that rate, and `BI_plus` is the same limit in bits. The last column says whether a row used saved or recomputed counts.
 
-To collect the tables and figures in one PDF, run `python3 -m paper_results.combined_report` on the host. It uses the same Pandoc and XeLaTeX style as these guides and writes `results/paper_results/combined_results.pdf`.
+To collect the tables and figures in one PDF, run `python3 -m paper_results.combined_report` on the host. It uses Pandoc and XeLaTeX, like these guides, and writes `results/combined_results.pdf`.
 
 # Level B: recompute from the TCHES20 traces and models
 

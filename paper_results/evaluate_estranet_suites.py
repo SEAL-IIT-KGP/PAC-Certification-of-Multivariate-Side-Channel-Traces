@@ -270,6 +270,20 @@ def selected_checkpoint(
     tf.keras.backend.clear_session()
 
 
+def ches_counts(out_dir: Path, window: int) -> Path:
+    return out_dir / "estranet" / f"ches_ctf_2025_estranet_w{window}_success.csv"
+
+
+def ches_traces_needed(args: argparse.Namespace, windows: list[int]) -> bool:
+    """Whether a requested CHES-CTF-2025 result is still to be computed from the trace file."""
+    if not windows:
+        return False
+    if args.force or not all(ches_counts(args.out_dir, window).exists() for window in windows):
+        return True
+    selected = args.out_dir / "selected_models" / "ches_ctf_2025" / "summary.json"
+    return 3000 in windows and not args.skip_selected and not selected.exists()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
@@ -287,12 +301,18 @@ def main() -> None:
     parser.add_argument("--save-predictions", action="store_true")
     parser.add_argument("--force", action="store_true", help="Recompute results that already exist.")
     args = parser.parse_args()
-    if {"ches_ctf_2025", "ches_windows"}.intersection(args.suites):
+    windows = []
+    if "ches_ctf_2025" in args.suites:
+        windows.append(3000)
+    if "ches_windows" in args.suites:
+        windows += [100, 200, 500, 1000, 7000]
+    if ches_traces_needed(args, windows):
         if not args.ches_h5.is_file() or args.ches_h5.stat().st_size == 0:
             parser.error(
                 f"CHES Challenge trace file is missing or empty: {args.ches_h5}. "
                 "Run `bash paper_results/prepare_ches_ctf_2025.sh`, then place "
-                "CHES_Challenge.h5 at that path (or pass --ches-h5)."
+                "CHES_Challenge.h5 at that path (or pass --ches-h5). "
+                "`--suites ascad_random_key` runs without this file."
             )
     counts_dir = args.out_dir / "estranet"
     counts_dir.mkdir(parents=True, exist_ok=True)
@@ -317,14 +337,9 @@ def main() -> None:
                 args, "ascad_random_key", counts, args.ascad_random_h5, args.checkpoint_root / "ascadr", 1400, 10, 50
             )
 
-    windows = []
-    if "ches_ctf_2025" in args.suites:
-        windows.append(3000)
-    if "ches_windows" in args.suites:
-        windows += [100, 200, 500, 1000, 7000]
     for window in windows:
         directory, pool = CHES_WINDOWS[window]
-        counts = counts_dir / f"ches_ctf_2025_estranet_w{window}_success.csv"
+        counts = ches_counts(args.out_dir, window)
         suite_counts(
             args,
             dataset="ches_ctf_2025",
